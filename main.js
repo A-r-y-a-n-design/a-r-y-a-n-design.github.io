@@ -668,6 +668,667 @@ const PROBLEMS = [
             f.push(F([sep, mix], { 0: ["d", "plan A"], 1: ["h", "plan B"] }, `Take the cheaper plan: ${Math.min(sep, mix)}.`, { cols: 2 }));
             return f;
         } },
+    { id: 28, slug: "find-the-index-of-the-first-occurrence-in-a-string", t: "Find the Index of the First Occurrence in a String", tag: "String matching", cx: "O(nm) time · O(1) space",
+        gen: () => {
+            const s = "sadbutsad", needle = "sad", a = [...s], f = [];
+            f.push(F(a, {}, `Find "${needle}" in "${s}" by checking each possible starting position.`));
+            for (let i = 0; i <= s.length - needle.length; i++) {
+                let j = 0;
+                while (j < needle.length && s[i + j] === needle[j])
+                    j++;
+                const m = {};
+                for (let k = 0; k < j; k++)
+                    m[i + k] = [j === needle.length ? "g" : "a"];
+                f.push(F(a, m, `Start ${i}: matched ${j} character${j === 1 ? "" : "s"}${j === needle.length ? " — found it." : ` before the first mismatch.`}`));
+                if (j === needle.length)
+                    return f;
+            }
+            return f;
+        } },
+    { id: 3946, slug: "maximum-number-of-items-from-sale-i", t: "Maximum Number of Items From Sale I", tag: "Divisibility · counting", cx: "Budget-aware item selection",
+        gen: () => {
+            const factors = [6, 2, 3], prices = [2, 6, 4], bought = [2, 0, 1], budget = 9, f = [];
+            f.push(F(factors, {}, "Each item shows its factor; prices are $2, $6, and $4. Budget: $9."));
+            const cost = bought.reduce((sum, qty, i) => sum + qty * prices[i], 0);
+            f.push(F(factors, { 0: ["g", "buy 2"], 2: ["g", "buy 1"] }, `Buy two of item 0 and one of item 2: ${cost} of ${budget} spent.`));
+            const free = factors.map((_, j) => bought.reduce((sum, qty, i) => sum + (qty > 0 && i !== j && factors[j] % factors[i] === 0 ? 1 : 0), 0));
+            f.push(F(factors, { 0: ["a", `+${free[0]} free`], 1: ["d"], 2: ["d"] }, "The purchased factor 3 divides factor 6, so item 0 is also free."));
+            const total = bought.reduce((sum, qty) => sum + qty, 0) + free.reduce((sum, qty) => sum + qty, 0);
+            f.push(F(factors, { 0: ["h", "2 + 1 free"], 2: ["g", "1 bought"] }, `${total} total copies, within budget.`, { cols: 3 }));
+            return f;
+        } },
+    { id: 20, slug: "valid-parentheses", t: "Valid Parentheses", tag: "Stack", cx: "O(n) time · O(n) space",
+        gen: () => {
+            const a = [..."({[]})"], stack = [], closing = { ")": "(", "]": "[", "}": "{" }, f = [];
+            f.push(F(a, {}, "Push each opening bracket. A closing bracket must match the stack top."));
+            for (let i = 0; i < a.length; i++) {
+                const m = {};
+                if (closing[a[i]]) {
+                    const top = stack.pop();
+                    const opener = top === undefined ? "" : a[top];
+                    const ok = opener === closing[a[i]];
+                    if (top !== undefined)
+                        m[top] = [ok ? "g" : "x", "top"];
+                    m[i] = [ok ? "g" : "x", "close"];
+                    f.push(F(a, m, `${a[i]} ${ok ? `matches ${opener}; pop it.` : "does not match the top."}`));
+                }
+                else {
+                    stack.push(i);
+                    m[i] = ["a", "push"];
+                    stack.forEach((at, depth) => { if (at !== i) m[at] = ["", `stack ${depth + 1}`]; });
+                    f.push(F(a, m, `${a[i]} opens a group; push it onto the stack.`));
+                }
+            }
+            const m = {};
+            a.forEach((_, i) => { m[i] = ["h"]; });
+            f.push(F(a, m, stack.length === 0 ? "The stack is empty: every bracket was closed in the right order." : "Unmatched opening brackets remain."));
+            return f;
+        } },
+    { id: 14, slug: "longest-common-prefix", t: "Longest Common Prefix", tag: "String scan", cx: "O(nm) time · O(1) space",
+        gen: () => {
+            const a = ["flower", "flow", "flight"], f = [];
+            f.push(F(a, {}, "Compare the words one character column at a time."));
+            let prefix = "";
+            for (let i = 0; i < Math.min(...a.map((word) => word.length)); i++) {
+                const chars = a.map((word) => word[i]), same = chars.every((ch) => ch === chars[0]), m = {};
+                a.forEach((_, j) => { m[j] = [same ? "g" : "x", chars[j]]; });
+                f.push(F(a, m, same ? `Column ${i + 1}: all have "${chars[0]}".` : `Column ${i + 1}: ${chars.join(" / ")} differ; stop here.`));
+                if (!same)
+                    break;
+                prefix += chars[0];
+            }
+            const m = {};
+            a.forEach((_, j) => { m[j] = ["h", prefix]; });
+            f.push(F(a, m, `Longest common prefix: "${prefix}".`));
+            return f;
+        } },
+    { id: 13, slug: "roman-to-integer", t: "Roman to Integer", tag: "Greedy · string scan", cx: "O(n) time · O(1) space",
+        gen: () => {
+            const a = [..."MCMXCIV"], value = { I: 1, V: 5, X: 10, L: 50, C: 100, D: 500, M: 1000 }, f = [];
+            let total = 0;
+            f.push(F(a, {}, "A smaller symbol before a larger one is subtracted; otherwise add it."));
+            for (let i = 0; i < a.length; i++) {
+                const subtract = i + 1 < a.length && value[a[i]] < value[a[i + 1]], amount = subtract ? -value[a[i]] : value[a[i]], m = {};
+                total += amount;
+                for (let j = 0; j < i; j++)
+                    m[j] = ["d"];
+                m[i] = [subtract ? "a" : "g", `${amount > 0 ? "+" : ""}${amount}`];
+                f.push(F(a, m, `${a[i]} ${subtract ? "comes before" : "is not before"} a larger symbol: ${amount > 0 ? "add" : "subtract"} ${value[a[i]]}. Total: ${total}.`));
+            }
+            const m = {};
+            a.forEach((_, i) => { m[i] = ["h"]; });
+            f.push(F(a, m, `MCMXCIV = ${total}.`));
+            return f;
+        } },
+    { id: 441, slug: "arranging-coins", t: "Arranging Coins", tag: "Math · greedy", cx: "O(√n) time · O(1) space",
+        gen: () => {
+            const coins = 8, a = [1, 2, 3, 4, 5], f = [];
+            let remaining = coins, rows = 0;
+            f.push(F(a, {}, `${coins} coins: row r needs r coins. Build complete rows in order.`));
+            for (let i = 0; i < a.length; i++) {
+                const m = {};
+                if (remaining >= a[i]) {
+                    remaining -= a[i];
+                    rows++;
+                    m[i] = ["g", "complete"];
+                    f.push(F(a, m, `Row ${a[i]} uses ${a[i]} coins. ${remaining} left.`));
+                }
+                else {
+                    m[i] = ["x", "not enough"];
+                    f.push(F(a, m, `${remaining} coins left, but row ${a[i]} needs ${a[i]}. Stop.`));
+                    break;
+                }
+            }
+            f.push(F(a, { [rows - 1]: ["h", `${rows} rows`] }, `Complete rows: ${rows}.`));
+            return f;
+        } },
+    { id: 888, slug: "fair-candy-swap", t: "Fair Candy Swap", tag: "Hash set · arithmetic", cx: "O(n + m) time · O(m) space",
+        gen: () => {
+            const a = [1, 1, 2, 2], alice = [1, 1], bob = [2, 2], sumA = 2, sumB = 4, delta = (sumB - sumA) / 2, f = [];
+            f.push(F(a, { 0: ["", "Alice"], 1: ["", "Alice"], 2: ["", "Bob"], 3: ["", "Bob"] }, "Alice has [1, 1]; Bob has [2, 2]. Find equal totals after swapping."));
+            f.push(F(a, {}, `Alice totals ${sumA}, Bob totals ${sumB}. Alice needs a candy ${delta} larger than the one she gives.`));
+            const wanted = alice[0] + delta, j = bob.indexOf(wanted);
+            f.push(F(a, { 0: ["g", "give 1"], [alice.length + j]: ["h", "get 2"] }, `Swap Alice's 1 for Bob's 2: both totals become ${sumA + delta}.`));
+            return f;
+        } },
+    { id: 744, slug: "find-smallest-letter-greater-than-target", t: "Find Smallest Letter Greater Than Target", tag: "Binary search", cx: "O(log n) time · O(1) space",
+        gen: () => {
+            const a = [..."cfj"], target = "d", f = [];
+            let lo = 0, hi = a.length - 1, answer = 0;
+            f.push(F(a, {}, `Find the first letter strictly greater than "${target}".`));
+            while (lo <= hi) {
+                const mid = (lo + hi) >> 1, goesRight = a[mid] <= target, m = {};
+                m[mid] = ["a", "mid"];
+                f.push(F(a, m, `${a[mid]} ${goesRight ? "≤" : ">"} ${target}: ${goesRight ? "discard it and search right." : "keep it; search left for an earlier answer."}`));
+                if (goesRight)
+                    lo = mid + 1;
+                else {
+                    answer = mid;
+                    hi = mid - 1;
+                }
+            }
+            f.push(F(a, { [answer]: ["h", "answer"] }, `The next greater letter is "${a[answer]}".`));
+            return f;
+        } },
+    { id: 367, slug: "valid-perfect-square", t: "Valid Perfect Square", tag: "Binary search", cx: "O(log n) time · O(1) space",
+        gen: () => {
+            const x = 36, a = [1, 2, 3, 4, 5, 6, 7, 8], f = [];
+            let lo = 0, hi = a.length - 1, answer = -1;
+            f.push(F(a, {}, `Is ${x} a perfect square? Binary-search its possible integer root.`));
+            while (lo <= hi) {
+                const mid = (lo + hi) >> 1, square = a[mid] * a[mid];
+                f.push(win(a, lo, hi, mid, `${a[mid]}² = ${square}: ${square === x ? "exact match." : square < x ? "too small." : "too large."}`));
+                if (square === x) {
+                    answer = mid;
+                    break;
+                }
+                if (square < x)
+                    lo = mid + 1;
+                else
+                    hi = mid - 1;
+            }
+            f.push(answer >= 0 ? done(a, answer, "root", `${x} is a perfect square: ${a[answer]}².`) : F(a, {}, `${x} is not a perfect square.`));
+            return f;
+        } },
+    { id: 374, slug: "guess-number-higher-or-lower", t: "Guess Number Higher or Lower", tag: "Binary search", cx: "O(log n) time · O(1) space",
+        gen: () => {
+            const pick = 6, a = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], f = [];
+            let lo = 0, hi = a.length - 1;
+            f.push(F(a, {}, "The hidden number is between 1 and 10. Each guess says higher or lower."));
+            while (lo <= hi) {
+                const mid = (lo + hi) >> 1, guess = a[mid];
+                f.push(win(a, lo, hi, mid, `Guess ${guess}: ${guess === pick ? "correct!" : guess < pick ? "too low; go higher." : "too high; go lower."}`));
+                if (guess === pick)
+                    return [...f, done(a, mid, "picked", `Found the number: ${pick}.`)];
+                if (guess < pick)
+                    lo = mid + 1;
+                else
+                    hi = mid - 1;
+            }
+            return f;
+        } },
+    { id: 560, slug: "subarray-sum-equals-k", t: "Subarray Sum Equals K", tag: "Prefix sum · hash map", cx: "O(n) time · O(n) space",
+        gen: () => {
+            const a = [1, 1, 1], k = 2, freq = new Map([[0, 1]]), f = [];
+            let sum = 0, count = 0;
+            f.push(F(a, {}, `Count subarrays summing to ${k} with prefix sums and their frequencies.`));
+            a.forEach((value, i) => {
+                sum += value;
+                const found = freq.get(sum - k) || 0;
+                count += found;
+                freq.set(sum, (freq.get(sum) || 0) + 1);
+                const m = {};
+                for (let j = 0; j < i; j++)
+                    m[j] = ["d"];
+                m[i] = ["a", `sum ${sum}`];
+                f.push(F(a, m, `Prefix ${sum}: ${found} earlier prefix${found === 1 ? "" : "es"} make a subarray of ${k}. Count: ${count}.`));
+            });
+            const m = {};
+            a.forEach((_, i) => { m[i] = ["h"]; });
+            f.push(F(a, m, `Found ${count} subarrays with sum ${k}.`));
+            return f;
+        } },
+    { id: 455, slug: "assign-cookies", t: "Assign Cookies", tag: "Greedy · sorting", cx: "O(n log n + m log m) time",
+        gen: () => {
+            const greed = [1, 2, 3], a = [1, 1, 2, 3], f = [];
+            let child = 0;
+            f.push(F(a, {}, "Sort cookies by size. Give each child the smallest cookie that satisfies their greed."));
+            for (let i = 0; i < a.length && child < greed.length; i++) {
+                const m = {};
+                if (a[i] >= greed[child]) {
+                    m[i] = ["g", `child ${child + 1}`];
+                    f.push(F(a, m, `Cookie ${a[i]} satisfies greed ${greed[child]}. Child ${++child} is content.`));
+                }
+                else {
+                    m[i] = ["x", `too small for ${greed[child]}`];
+                    f.push(F(a, m, `Cookie ${a[i]} is too small for greed ${greed[child]}; try the next cookie.`));
+                }
+            }
+            f.push(F(a, { 0: ["h", "1"], 2: ["h", "2"], 3: ["h", "3"] }, `${child} children can be content.`));
+            return f;
+        } },
+    { id: 344, slug: "reverse-string", t: "Reverse String", tag: "Two pointers · in place", cx: "O(n) time · O(1) space",
+        gen: () => {
+            const a = [..."hello"], f = [];
+            let left = 0, right = a.length - 1;
+            f.push(F(a, {}, "Swap the two ends, then move both pointers inward."));
+            while (left < right) {
+                f.push(F(a, { [left]: ["a", "left"], [right]: ["g", "right"] }, `Swap "${a[left]}" and "${a[right]}".`));
+                [a[left], a[right]] = [a[right], a[left]];
+                f.push(F(a, { [left]: ["g"], [right]: ["g"] }, `After swap: "${a.join("")}".`));
+                left++;
+                right--;
+            }
+            const m = {};
+            a.forEach((_, i) => { m[i] = ["h"]; });
+            f.push(F(a, m, `Reversed in place: "${a.join("")}".`));
+            return f;
+        } },
+    { id: 283, slug: "move-zeroes", t: "Move Zeroes", tag: "Two pointers · in place", cx: "O(n) time · O(1) space",
+        gen: () => {
+            const a = [0, 1, 0, 3, 12], f = [];
+            let write = 0;
+            f.push(F(a.slice(), {}, "Write each non-zero at the next open position; zeros drift to the end."));
+            for (let read = 0; read < a.length; read++) {
+                if (a[read] !== 0) {
+                    const value = a[read];
+                    [a[write], a[read]] = [a[read], a[write]];
+                    const m = { [write]: ["g", "write"], [read]: ["a", "read"] };
+                    f.push(F(a.slice(), m, `${value} is non-zero. Move it to index ${write}.`));
+                    write++;
+                }
+                else {
+                    f.push(F(a.slice(), { [read]: ["d", "zero"] }, `Skip zero at index ${read}; keep scanning.`));
+                }
+            }
+            const m = {};
+            a.forEach((_, i) => { m[i] = i < write ? ["h"] : ["d", "zero"]; });
+            f.push(F(a.slice(), m, `All non-zero values keep their order: [${a.join(", ")}].`));
+            return f;
+        } },
+    { id: 26, slug: "remove-duplicates-from-sorted-array", t: "Remove Duplicates from Sorted Array", tag: "Two pointers · in place", cx: "O(n) time · O(1) space",
+        gen: () => {
+            const a = [0, 0, 1, 1, 1, 2, 2, 3, 3, 4], f = [];
+            let write = 1;
+            f.push(F(a.slice(), {}, "Keep one copy of each value. The write pointer marks the unique prefix."));
+            for (let read = 1; read < a.length; read++) {
+                const m = { [read]: ["a", "read"], [write - 1]: ["g", "last unique"] };
+                if (a[read] !== a[write - 1]) {
+                    a[write] = a[read];
+                    m[write] = ["h", "keep"];
+                    f.push(F(a.slice(), m, `${a[read]} differs from the last unique value; write it at ${write++}.`));
+                }
+                else {
+                    f.push(F(a.slice(), m, `${a[read]} is a duplicate; skip it.`));
+                }
+            }
+            const m = {};
+            a.forEach((_, i) => { m[i] = i < write ? ["h"] : ["d"]; });
+            f.push(F(a.slice(), m, `${write} unique values: [${a.slice(0, write).join(", ")}].`));
+            return f;
+        } },
+    { id: 414, slug: "third-maximum-number", t: "Third Maximum Number", tag: "One pass · distinct values", cx: "O(n) time · O(1) space",
+        gen: () => {
+            const a = [2, 2, 3, 1], top = [], f = [];
+            f.push(F(a, {}, "Track the three largest distinct values; ignore repeats."));
+            a.forEach((value, i) => {
+                if (!top.includes(value))
+                    top.push(value);
+                top.sort((x, y) => y - x);
+                if (top.length > 3)
+                    top.pop();
+                const m = {};
+                a.forEach((v, j) => { if (top.includes(v) && j <= i) m[j] = ["g", `#${top.indexOf(v) + 1}`]; });
+                f.push(F(a, m, `Read ${value}. Largest distinct values so far: [${top.join(", ")}].`));
+            });
+            const answer = top.length === 3 ? top[2] : top[0];
+            if (answer !== undefined)
+                f.push(F(a, { [a.lastIndexOf(answer)]: ["h", "answer"] }, `Third maximum is ${top.length === 3 ? answer : `${answer} (fewer than three distinct values)`}.`));
+            return f;
+        } },
+    { id: 389, slug: "find-the-difference", t: "Find the Difference", tag: "Frequency count", cx: "O(n) time · O(1) space",
+        gen: () => {
+            const a = [..."abcde"], counts = new Map(), f = [];
+            [..."abcd"].forEach((ch) => counts.set(ch, (counts.get(ch) || 0) + 1));
+            f.push(F(a, {}, "The second string has one extra letter. Count the first, then consume from the second."));
+            for (let i = 0; i < a.length; i++) {
+                const remaining = counts.get(a[i]) || 0, m = {};
+                if (remaining > 0) {
+                    counts.set(a[i], remaining - 1);
+                    m[i] = ["g", "matched"];
+                }
+                else {
+                    m[i] = ["h", "extra"];
+                    f.push(F(a, m, `"${a[i]}" has no remaining match: it is the added letter.`));
+                    break;
+                }
+                f.push(F(a, m, `Consume one "${a[i]}"; ${remaining - 1} remain.`));
+            }
+            return f;
+        } },
+    { id: 350, slug: "intersection-of-two-arrays-ii", t: "Intersection of Two Arrays II", tag: "Sort · two pointers", cx: "O(n log n + m log m) time",
+        gen: () => {
+            const a = [1, 1, 2, 2, 2, 2], split = 4, f = [];
+            let i = 0, j = split;
+            f.push(F(a, { 0: ["", "nums1"], [split]: ["", "nums2"] }, "Sort both arrays, then advance the pointer with the smaller value."));
+            const result = [];
+            while (i < split && j < a.length) {
+                const m = { [i]: ["a", "nums1"], [j]: ["a", "nums2"] };
+                if (a[i] === a[j]) {
+                    result.push(a[i]);
+                    m[i] = ["g", "match"];
+                    m[j] = ["g", "match"];
+                    f.push(F(a, m, `${a[i]} matches. Keep one copy and advance both pointers. Result: [${result.join(", ")}].`));
+                    i++;
+                    j++;
+                }
+                else if (a[i] < a[j]) {
+                    f.push(F(a, m, `${a[i]} is smaller; advance nums1.`));
+                    i++;
+                }
+                else {
+                    f.push(F(a, m, `${a[j]} is smaller; advance nums2.`));
+                    j++;
+                }
+            }
+            f.push(F(a, { [split]: ["h", "intersection"] }, `Intersection, including duplicates: [${result.join(", ")}].`));
+            return f;
+        } },
+    { id: 242, slug: "valid-anagram", t: "Valid Anagram", tag: "Frequency count", cx: "O(n) time · O(1) space",
+        gen: () => {
+            const a = [..."nagaram"], counts = new Map(), f = [];
+            [..."anagram"].forEach((ch) => counts.set(ch, (counts.get(ch) || 0) + 1));
+            f.push(F(a, {}, "Count letters in \"anagram\", then consume the letters in \"nagaram\"."));
+            a.forEach((ch, i) => {
+                const left = (counts.get(ch) || 0) - 1;
+                counts.set(ch, left);
+                const m = { [i]: [left >= 0 ? "g" : "x", `left ${left}`] };
+                f.push(F(a, m, left >= 0 ? `Use one "${ch}"; ${left} remain.` : `No "${ch}" left: the words are not anagrams.`));
+            });
+            const m = {};
+            a.forEach((_, i) => { m[i] = ["h"]; });
+            f.push(F(a, m, "All counts balance to zero: the words are anagrams."));
+            return f;
+        } },
+    { id: 217, slug: "contains-duplicate", t: "Contains Duplicate", tag: "Hash set", cx: "O(n) time · O(n) space",
+        gen: () => {
+            const a = [1, 2, 3, 1], seen = new Set(), f = [];
+            f.push(F(a, {}, "Add each value to a set. A value already in the set is a duplicate."));
+            for (let i = 0; i < a.length; i++) {
+                const m = {};
+                if (seen.has(a[i])) {
+                    m[i] = ["h", "duplicate"];
+                    f.push(F(a, m, `${a[i]} is already in the set: duplicate found.`));
+                    return f;
+                }
+                seen.add(a[i]);
+                m[i] = ["g", "new"];
+                f.push(F(a, m, `Add ${a[i]} to the set.`));
+            }
+            return [...f, F(a, {}, "No duplicates found.")];
+        } },
+    { id: 27, slug: "remove-element", t: "Remove Element", tag: "Two pointers · in place", cx: "O(n) time · O(1) space",
+      gen: () => [
+        F([3, 2, 2, 3], {}, "Remove every 3 in place; keep the other values in order."),
+        F([3, 2, 2, 3], { 0: ["x", "remove"], 1: ["g", "keep"] }, "Skip the first 3. Write 2 into the next kept slot."),
+        F([2, 2, 2, 3], { 0: ["g"], 1: ["g"], 2: ["x", "remove"] }, "Keep the next 2. Skip the second 3."),
+        F([2, 2, "_", "_"], { 0: ["h"], 1: ["h"] }, "New length: 2; the kept prefix is [2, 2].")
+      ] },
+    { id: 18, slug: "4sum", t: "4Sum", tag: "Sort · two pointers", cx: "O(n³) time · O(1) extra space",
+      gen: () => [
+        F([-2, -1, 0, 0, 1, 2], {}, "Sort first. Fix two values, then search the remaining pair with two pointers."),
+        F([-2, -1, 0, 0, 1, 2], { 0: ["h", "i"], 1: ["a", "j"], 4: ["g", "left"], 5: ["g", "right"] }, "-2 + -1 + 1 + 2 = 0: found a quadruplet."),
+        F([-2, -1, 0, 0, 1, 2], { 0: ["h"], 2: ["a"], 3: ["a"], 5: ["g"] }, "Skip duplicate fixed values; collect each unique combination once."),
+        F(["[-2,-1,1,2]", "[-2,0,0,2]", "[-1,0,0,1]"], { 0: ["h"], 1: ["h"], 2: ["h"] }, "Unique quadruplets that sum to 0.")
+      ] },
+    { id: 15, slug: "3sum", t: "3Sum", tag: "Sort · two pointers", cx: "O(n²) time · O(1) extra space",
+      gen: () => [
+        F([-4, -1, -1, 0, 1, 2], {}, "Sort the array. For each first value, move two pointers inward."),
+        F([-4, -1, -1, 0, 1, 2], { 1: ["h", "fixed"], 4: ["a", "left"], 5: ["g", "right"] }, "-1 + 1 + 2 = 2: too high, move right left."),
+        F([-4, -1, -1, 0, 1, 2], { 1: ["h"], 2: ["a"], 3: ["g"] }, "-1 + 0 + 1 = 0: record it, then skip duplicates."),
+        F(["[-1,-1,2]", "[-1,0,1]"], { 0: ["h"], 1: ["h"] }, "Two unique triplets sum to zero.")
+      ] },
+    { id: 349, slug: "intersection-of-two-arrays", t: "Intersection of Two Arrays", tag: "Hash set", cx: "O(n + m) time · O(n) space",
+      gen: () => [
+        F([1, 2, 2, 1, 2, 2], { 0: ["", "nums1"], 4: ["", "nums2"] }, "Put nums1 in a set. Scan nums2 and keep each shared value once."),
+        F([1, 2, 2, 1, 2, 2], { 1: ["g", "set"], 4: ["a", "check"] }, "2 is in both arrays; add it to the result."),
+        F([1, 2, 2, 1, 2, 2], { 5: ["d", "already added"] }, "The second 2 is already in the result, so ignore it."),
+        F([2], { 0: ["h", "intersection"] }, "Unique intersection: [2].")
+      ] },
+    { id: 287, slug: "find-the-duplicate-number", t: "Find the Duplicate Number", tag: "Floyd cycle detection", cx: "O(n) time · O(1) space",
+      gen: () => [
+        F([1, 3, 4, 2, 2], {}, "Treat each value as the next array index. The duplicate creates a cycle."),
+        F([1, 3, 4, 2, 2], { 0: ["a", "slow = 1"], 1: ["g", "fast = 3"] }, "Start at index 0: slow reaches 1; fast reaches 3."),
+        F([1, 3, 4, 2, 2], { 1: ["a", "slow = 3"], 2: ["g", "fast = 4"] }, "Next, slow reaches 3 and fast reaches 4."),
+        F([1, 3, 4, 2, 2], { 2: ["h", "meet = 4"] }, "One more step: both pointers meet at value 4 inside the cycle."),
+        F([1, 3, 4, 2, 2], { 0: ["a", "reset"], 3: ["g", "walk together"] }, "Reset one pointer to index 0; advance both one step at a time."),
+        F([1, 3, 4, 2, 2], { 3: ["h", "duplicate"], 4: ["h", "duplicate"] }, "They meet at value 2, the duplicate.")
+      ] },
+    { id: 2965, slug: "find-missing-and-repeated-values", t: "Find Missing and Repeated Values", tag: "Matrix · frequency count", cx: "O(n²) time · O(n²) space",
+      gen: () => [
+        F([1, 3, 2, 2], {}, "Flatten the 2×2 grid. Expected values are 1 through 4."),
+        F([1, 3, 2, 2], { 2: ["a", "seen"], 3: ["x", "repeat"] }, "2 appears twice; mark it as the repeated value."),
+        F([1, 3, 2, 2], { 0: ["g"], 1: ["g"], 2: ["g"], 3: ["x"] }, "The value 4 never appeared."),
+        F([2, 4], { 0: ["h", "repeated"], 1: ["a", "missing"] }, "Return [repeated, missing] = [2, 4].")
+      ] },
+    { id: 1, slug: "two-sum", t: "Two Sum", tag: "Hash map", cx: "O(n) time · O(n) space",
+      gen: () => [
+        F([2, 7, 11, 15], {}, "For each value, look up the complement target − value."),
+        F([2, 7, 11, 15], { 0: ["a", "2"], 1: ["g", "need 7"] }, "Target 9: after 2, store its index; the needed complement is 7."),
+        F([2, 7, 11, 15], { 0: ["h", "index 0"], 1: ["h", "index 1"] }, "7 is already in the map. Answer: indices [0, 1].")
+      ] },
+    { id: 54, slug: "spiral-matrix", t: "Spiral Matrix", tag: "Matrix · boundaries", cx: "O(mn) time · O(1) extra space",
+      gen: () => [
+        F([1, 2, 3, 4, 5, 6, 7, 8, 9], { 0: ["a"], 1: ["a"], 2: ["a"] }, "Read the top row from left to right."),
+        F([1, 2, 3, 4, 5, 6, 7, 8, 9], { 2: ["g"], 5: ["a"], 8: ["a"] }, "Turn down the right edge, then sweep the bottom row left."),
+        F([1, 2, 3, 4, 5, 6, 7, 8, 9], { 6: ["g"], 3: ["a"], 4: ["h", "center"] }, "Move up the left edge; the remaining cell is the center."),
+        F([1, 2, 3, 6, 9, 8, 7, 4, 5], {}, "Spiral order: [1, 2, 3, 6, 9, 8, 7, 4, 5].")
+      ] },
+    { id: 240, slug: "search-a-2d-matrix-ii", t: "Search a 2D Matrix II", tag: "Matrix · staircase search", cx: "O(m + n) time · O(1) space",
+      gen: () => [
+        F([15, 11, 7, 4, 5], {}, "Start at the top-right of the sorted matrix; each move removes a row or column."),
+        F([15, 11, 7, 4, 5], { 0: ["x", "too large"], 1: ["x"], 2: ["x"], 3: ["a", "go down"] }, "15, 11, and 7 are too large. At 4, move down."),
+        F([15, 11, 7, 4, 5], { 4: ["h", "found"] }, "5 equals the target. Found it in O(m + n) steps.")
+      ] },
+    { id: 74, slug: "search-a-2d-matrix", t: "Search a 2D Matrix", tag: "Matrix · binary search", cx: "O(log(mn)) time · O(1) space",
+      gen: () => [
+        F([1, 3, 5, 7, 10, 11, 16, 20, 23, 30, 34, 60], {}, "Treat the sorted rows as one continuous array; target = 3."),
+        F([1, 3, 5, 7, 10, 11, 16, 20, 23, 30, 34, 60], { 5: ["a", "mid"] }, "Middle value 11 is too large; search the left half."),
+        F([1, 3, 5, 7, 10, 11, 16, 20, 23, 30, 34, 60], { 1: ["h", "found"] }, "3 is at flattened index 1 (row 0, column 1).")
+      ] },
+    { id: 231, slug: "power-of-two", t: "Power of Two", tag: "Bit manipulation", cx: "O(1) time · O(1) space",
+      gen: () => [
+        F([16], {}, "A positive number is a power of two if it has exactly one set bit."),
+        F([16, 8, 4, 2, 1], { 0: ["a", "16"], 1: ["a", "÷2"], 2: ["a"], 3: ["a"], 4: ["g", "1"] }, "16 → 8 → 4 → 2 → 1 by halving."),
+        F([1], { 0: ["h", "yes"] }, "Reached 1 without a remainder: 16 is a power of two.")
+      ] },
+    { id: 171, slug: "excel-sheet-column-number", t: "Excel Sheet Column Number", tag: "Base conversion", cx: "O(n) time · O(1) space",
+      gen: () => [
+        F(["A", "B"], {}, "Read the column title as base 26, with A = 1 through Z = 26."),
+        F(["A", "B"], { 0: ["a", "1"], 1: ["g", "2"] }, "AB: start at 0, then 0 × 26 + 1; next 1 × 26 + 2."),
+        F([28], { 0: ["h", "column"] }, "Column number: 28.")
+      ] },
+    { id: 168, slug: "excel-sheet-column-title", t: "Excel Sheet Column Title", tag: "Base conversion", cx: "O(log₍₂₆₎ n) time · O(1) space",
+      gen: () => [
+        F([28], {}, "Convert 28 to Excel letters using one-based base 26."),
+        F([28, 1, 0], { 1: ["a", "remainder 1"] }, "Subtract one before each division: remainder 1 maps to B."),
+        F([1, 0], { 0: ["a", "remainder 0"] }, "Next remainder 0 maps to A. Read remainders backward."),
+        F(["A", "B"], { 0: ["h"], 1: ["h"] }, "28 becomes AB.")
+      ] },
+    { id: 67, slug: "add-binary", t: "Add Binary", tag: "Carry · right-to-left scan", cx: "O(max(n,m)) time · O(1) extra space",
+      gen: () => [
+        F(["1", "1"], {}, "Add the binary digits from right to left, carrying values above 1."),
+        F(["1", "1"], { 1: ["a", "1 + 1"], 0: ["g", "carry 1"] }, "1 + 1 = 10: write 0 and carry 1."),
+        F(["1", "0", "0"], { 0: ["h"], 1: ["h"], 2: ["h"] }, "The remaining 1 plus carry gives 100.")
+      ] },
+    { id: 2133, slug: "check-if-every-row-and-column-contains-all-numbers", t: "Check if Every Row and Column Contains All Numbers", tag: "Matrix · sets", cx: "O(n²) time · O(n) space",
+      gen: () => [
+        F([1, 2, 3, 3, 1, 2, 2, 3, 1], { 0: ["", "row 1"], 3: ["", "row 2"], 6: ["", "row 3"] }, "Each row and column must contain 1, 2, and 3 exactly once."),
+        F([1, 2, 3, 3, 1, 2, 2, 3, 1], { 0: ["g"], 1: ["g"], 2: ["g"], 3: ["g"], 4: ["g"], 5: ["g"] }, "Every row has three distinct values."),
+        F([1, 2, 3, 3, 1, 2, 2, 3, 1], { 0: ["h"], 3: ["h"], 6: ["h"], 1: ["h"], 4: ["h"], 7: ["h"], 2: ["h"], 5: ["h"], 8: ["h"] }, "Every column also contains all values: true.")
+      ] },
+    { id: 2319, slug: "check-if-matrix-is-x-matrix", t: "Check if Matrix Is X-Matrix", tag: "Matrix · diagonals", cx: "O(n²) time · O(1) space",
+      gen: () => [
+        F([2, 0, 0, 1, 0, 3, 1, 0, 0, 5, 2, 0, 4, 0, 0, 2], {}, "An X-matrix has non-zero diagonal cells and zero elsewhere."),
+        F([2, 0, 0, 1, 0, 3, 1, 0, 0, 5, 2, 0, 4, 0, 0, 2], { 0: ["g", "diagonal"], 3: ["g", "diagonal"], 5: ["g", "diagonal"], 6: ["g", "diagonal"], 9: ["g", "diagonal"], 10: ["g", "diagonal"], 12: ["g", "diagonal"], 15: ["g", "diagonal"] }, "All main and anti-diagonal values are non-zero."),
+        F([2, 0, 0, 1, 0, 3, 1, 0, 0, 5, 2, 0, 4, 0, 0, 2], { 1: ["h", "zero"], 2: ["h", "zero"], 4: ["h", "zero"], 7: ["h", "zero"], 8: ["h", "zero"], 11: ["h", "zero"], 13: ["h", "zero"], 14: ["h", "zero"] }, "All off-diagonal values are zero: this is an X-matrix.")
+      ] },
+    { id: 1572, slug: "matrix-diagonal-sum", t: "Matrix Diagonal Sum", tag: "Matrix · diagonals", cx: "O(n) time · O(1) space",
+      gen: () => [
+        F([1, 2, 3, 4, 5, 6, 7, 8, 9], {}, "Add both diagonals of the 3×3 matrix."),
+        F([1, 2, 3, 4, 5, 6, 7, 8, 9], { 0: ["a"], 4: ["a"], 8: ["a"] }, "Main diagonal: 1 + 5 + 9 = 15."),
+        F([1, 2, 3, 4, 5, 6, 7, 8, 9], { 2: ["g"], 4: ["g"], 6: ["g"] }, "Other diagonal: 3 + 5 + 7 = 15; subtract center 5 once."),
+        F([25], { 0: ["h", "sum"] }, "Diagonal sum: 15 + 15 − 5 = 25.")
+      ] },
+    { id: 9, slug: "palindrome-number", t: "Palindrome Number", tag: "Two pointers", cx: "O(log n) time · O(1) space",
+      gen: () => [
+        F([1, 2, 1], {}, "Compare the first and last digits, then move inward."),
+        F([1, 2, 1], { 0: ["g", "left"], 2: ["g", "right"] }, "1 equals 1; the outer digits match."),
+        F([1, 2, 1], { 1: ["h", "middle"] }, "The middle digit needs no comparison: 121 is a palindrome.")
+      ] },
+    { id: 7, slug: "reverse-integer", t: "Reverse Integer", tag: "Math · digit extraction", cx: "O(log n) time · O(1) space",
+      gen: () => [
+        F([123], {}, "Pop one last digit at a time and append it to the reversed number."),
+        F([123, 3], { 0: ["a", "123 % 10"], 1: ["g", "reversed"] }, "Pop 3: reversed = 0 × 10 + 3."),
+        F([123, 32], { 0: ["a"], 1: ["g"] }, "Pop 2, then 1: reversed becomes 321."),
+        F([321], { 0: ["h", "result"] }, "Return 321, after checking the 32-bit signed bounds.")
+      ] },
+    { id: 62, slug: "unique-paths", t: "Unique Paths", tag: "Dynamic programming", cx: "O(mn) time · O(n) space",
+      gen: () => [
+        F([1, 1, 1, 1, 1, 1, 1, 1, 1], {}, "In a 3×3 grid, each cell's paths are from above plus from the left."),
+        F([1, 1, 1, 1, 2, 3, 1, 3, 6], { 3: ["a"], 4: ["a"], 5: ["a"], 6: ["g"], 7: ["g"], 8: ["h"] }, "Fill row by row: the bottom-right cell gets 3 + 3 = 6."),
+        F([6], { 0: ["h", "paths"] }, "There are 6 unique paths to the destination.")
+      ] },
+    { id: 45, slug: "jump-game-ii", t: "Jump Game II", tag: "Greedy · reach layers", cx: "O(n) time · O(1) space",
+      gen: () => [
+        F([2, 3, 1, 1, 4], {}, "Track the farthest reach in the current jump layer."),
+        F([2, 3, 1, 1, 4], { 0: ["a", "reach 2"], 1: ["g", "reach 4"] }, "From index 0, reach 2. Index 1 extends the next layer to 4."),
+        F([2, 3, 1, 1, 4], { 1: ["h", "jump 1"], 4: ["g", "finish"] }, "Crossing the layer boundary uses jump 1; the next layer reaches the end."),
+        F([2], { 0: ["h", "jumps"] }, "Minimum jumps to the last index: 2.")
+      ] },
+    { id: 22, slug: "generate-parentheses", t: "Generate Parentheses", tag: "Backtracking", cx: "O(4ⁿ/√n) time · O(n) space",
+      gen: () => [
+        F([""], {}, "Build strings by adding '(' while opens < 3 and ')' while closes < opens."),
+        F(["(((", "(()", "(())"], { 0: ["a"], 1: ["g"], 2: ["h"] }, "Backtrack whenever a prefix would have more closing than opening brackets."),
+        F(["((()))", "(()())", "(())()", "()(())", "()()()"], { 0: ["h"], 1: ["h"], 2: ["h"], 3: ["h"], 4: ["h"] }, "All 5 balanced strings for n = 3.")
+      ] },
+    { id: 5, slug: "longest-palindromic-substring", t: "Longest Palindromic Substring", tag: "Expand around center", cx: "O(n²) time · O(1) space",
+      gen: () => [
+        F([..."babad"], {}, "Try each character and gap as a palindrome center; expand while both sides match."),
+        F([..."babad"], { 0: ["a"], 1: ["g", "center"], 2: ["a"] }, "Center at index 1 expands to 'bab'."),
+        F([..."babad"], { 1: ["a"], 2: ["g", "center"], 3: ["a"] }, "Another center gives 'aba', also length 3."),
+        F([..."bab"], { 0: ["h"], 1: ["h"], 2: ["h"] }, "A longest palindromic substring is 'bab'.")
+      ] },
+    { id: 204, slug: "count-primes", t: "Count Primes", tag: "Sieve of Eratosthenes", cx: "O(n log log n) time · O(n) space",
+      gen: () => [
+        F([2, 3, 4, 5, 6, 7, 8, 9], {}, "Count primes less than 10. Start by assuming every number is prime."),
+        F([2, 3, 4, 5, 6, 7, 8, 9], { 0: ["g", "prime"], 2: ["x", "4"], 4: ["x", "6"], 6: ["x", "8"] }, "Keep 2; mark its multiples as composite."),
+        F([2, 3, 4, 5, 6, 7, 8, 9], { 1: ["g", "prime"], 5: ["x", "9"] }, "Keep 3; mark 9. Remaining unmarked values are prime."),
+        F([2, 3, 5, 7], { 0: ["h"], 1: ["h"], 2: ["h"], 3: ["h"] }, "Primes below 10: 2, 3, 5, 7. Count = 4.")
+      ] },
+    { id: 134, slug: "gas-station", t: "Gas Station", tag: "Greedy · running balance", cx: "O(n) time · O(1) space",
+      gen: () => [
+        F([1, 2, 3, 4, 5], {}, "Gas = [1,2,3,4,5], cost = [3,4,5,1,2]. Track total and current tank."),
+        F([1, 2, 3, 4, 5], { 0: ["x", "tank −2"], 1: ["a", "restart"], 2: ["a"] }, "Tank goes negative at station 0; any start through here fails. Try 1."),
+        F([1, 2, 3, 4, 5], { 1: ["x", "tank −2"], 2: ["a", "restart"], 3: ["g"], 4: ["g"] }, "It fails again at 1, so start at 2; station 2 also resets."),
+        F([3, 4, 5, 1, 2], { 0: ["g"], 1: ["g"], 2: ["g"], 3: ["h", "start"] }, "Total gas equals total cost. Starting at station 3 completes the circuit.")
+      ] },
+    { id: 6, slug: "zigzag-conversion", t: "Zigzag Conversion", tag: "String · row traversal", cx: "O(n) time · O(n) space",
+      gen: () => [
+        F([..."PAYPALISHIRING"], {}, "Write characters down and diagonally up across 3 rows."),
+        F(["P", "A", "Y", "P", "A", "L", "I", "S", "H", "I", "R", "I", "N", "G"], { 0: ["g", "top"], 4: ["g", "top"], 8: ["g", "top"], 12: ["g", "top"], 1: ["a", "middle"], 2: ["h", "bottom"] }, "Rows collect: P A H N / APLSIIG / YIR."),
+        F([..."PAHNAPLSIIGYIR"], {}, "Read row by row: PAHNAPLSIIGYIR.")
+      ] },
+    { id: 443, slug: "string-compression", t: "String Compression", tag: "Two pointers · in place", cx: "O(n) time · O(1) space",
+      gen: () => [
+        F([..."aabbccc"], {}, "Scan each run of equal characters and write its character plus count."),
+        F([..."aabbccc"], { 0: ["g", "a"], 1: ["g", "×2"], 2: ["a", "b"], 3: ["a", "×2"] }, "Runs: aa → a2, bb → b2."),
+        F(["a", "2", "b", "2", "c", "3", "_"], { 0: ["h"], 1: ["h"], 2: ["h"], 3: ["h"], 4: ["h"], 5: ["h"] }, "Compressed prefix is a2b2c3; return length 6.")
+      ] },
+    { id: 509, slug: "fibonacci-number", t: "Fibonacci Number", tag: "Dynamic programming", cx: "O(n) time · O(1) space",
+      gen: () => [
+        F([0, 1], {}, "Start with F(0)=0 and F(1)=1. Each next value is the previous two."),
+        F([0, 1, 1, 2], { 1: ["a"], 2: ["g"], 3: ["h"] }, "F(2)=1, F(3)=2."),
+        F([0, 1, 1, 2, 3, 5], { 4: ["a"], 5: ["h", "answer"] }, "F(4)=3, F(5)=5.")
+      ] },
+    { id: 392, slug: "is-subsequence", t: "Is Subsequence", tag: "Two pointers", cx: "O(n) time · O(1) space",
+      gen: () => [
+        F(["a", "c", "e", "a", "b", "c", "d", "e"], { 0: ["", "s"], 3: ["", "t"] }, "Check whether 'ace' appears in 'abcde' in the same order."),
+        F(["a", "c", "e", "a", "b", "c", "d", "e"], { 0: ["g", "match"], 5: ["g", "match"] }, "Match 'a', then keep scanning until 'c' appears."),
+        F(["a", "c", "e", "a", "b", "c", "d", "e"], { 2: ["h", "done"], 7: ["g", "match"] }, "Match the final 'e'. Every character of s was found in order.")
+      ] },
+    { id: 338, slug: "counting-bits", t: "Counting Bits", tag: "Dynamic programming · bits", cx: "O(n) time · O(n) space",
+      gen: () => [
+        F([0, 1, 2, 3, 4, 5], {}, "For each number i, use bits[i] = bits[i >> 1] + (i & 1)."),
+        F([0, 1, 1, 2, 1, 2], { 0: ["g", "0"], 1: ["g", "1"], 2: ["a", "10"], 3: ["a", "11"] }, "2 has one set bit; 3 has two."),
+        F([0, 1, 1, 2, 1, 2], { 4: ["h", "100"], 5: ["h", "101"] }, "Counts for 0 through 5: [0, 1, 1, 2, 1, 2].")
+      ] },
+    { id: 63, slug: "unique-paths-ii", t: "Unique Paths II", tag: "Dynamic programming · grid", cx: "O(mn) time · O(n) space",
+      gen: () => [
+        F([1, 1, 1, 1, 0, 1, 1, 1, 1], {}, "Count paths in a 3×3 grid; the center cell is blocked."),
+        F([1, 1, 1, 1, 0, 1, 1, 1, 2], { 4: ["x", "obstacle"], 8: ["a", "from above + left"] }, "The obstacle gets 0 paths. Other cells sum paths from above and left."),
+        F([2], { 0: ["h", "paths"] }, "There are 2 paths around the obstacle.")
+      ] },
+    { id: 151, slug: "reverse-words-in-a-string", t: "Reverse Words in a String", tag: "String · split and reverse", cx: "O(n) time · O(n) space",
+      gen: () => [
+        F(["the", "sky", "is", "blue"], {}, "Trim extra spaces, split into words, then reverse their order."),
+        F(["the", "sky", "is", "blue"], { 0: ["a"], 3: ["g", "last word"] }, "Take 'blue' first; continue from the end."),
+        F(["blue", "is", "sky", "the"], { 0: ["h"], 1: ["h"], 2: ["h"], 3: ["h"] }, "Result: 'blue is sky the'.")
+      ] },
+    { id: 1668, slug: "maximum-repeating-substring", t: "Maximum Repeating Substring", tag: "String scan", cx: "O(nk) time · O(1) space",
+      gen: () => [
+        F([..."ababc"], {}, "Sequence is 'ababc'; word is 'ab'. Count consecutive copies from each start."),
+        F([..."ababc"], { 0: ["g", "ab"], 2: ["g", "ab"] }, "Starting at index 0, 'ab' repeats twice."),
+        F([2], { 0: ["h", "max copies"] }, "The maximum repeating value is 2.")
+      ] },
+    { id: 567, slug: "permutation-in-string", t: "Permutation in String", tag: "Sliding window · counts", cx: "O(n) time · O(1) space",
+      gen: () => [
+        F([..."eidbaooo"], {}, "Find a length-2 window with the same letter counts as 'ab'."),
+        F([..."eidbaooo"], { 2: ["a"], 3: ["a"] }, "Slide the window one character at a time; 'db' is not a match."),
+        F([..."eidbaooo"], { 3: ["h", "b"], 4: ["g", "a"] }, "Window 'ba' has the same counts as 'ab': true.")
+      ] },
+    { id: 1910, slug: "remove-all-occurrences-of-a-substring", t: "Remove All Occurrences of a Substring", tag: "String · stack", cx: "O(nm) time · O(n) space",
+      gen: () => [
+        F([..."daabcbaabcbc"], {}, "Repeatedly remove the leftmost occurrence of 'abc'."),
+        F([..."daabcbaabcbc"], { 2: ["x"], 3: ["x"], 4: ["x"] }, "Remove the first 'abc'; keep scanning the joined string."),
+        F([..."dabaabcbc"], { 4: ["x"], 5: ["x"], 6: ["x"] }, "Remove the next 'abc'; repeat after the new characters meet."),
+        F([..."dab"], { 0: ["h"], 1: ["h"], 2: ["h"] }, "No 'abc' remains. Result: 'dab'.")
+      ] },
+    { id: 125, slug: "valid-palindrome", t: "Valid Palindrome", tag: "Two pointers · filtering", cx: "O(n) time · O(1) space",
+      gen: () => [
+        F([..."racecar"], {}, "Ignore punctuation and case, then compare from both ends."),
+        F([..."racecar"], { 0: ["g", "r"], 6: ["g", "r"] }, "Outer letters match. Move both pointers inward."),
+        F([..."racecar"], { 1: ["g", "a"], 5: ["g", "a"], 2: ["g", "c"], 4: ["g", "c"] }, "Every mirrored pair matches; 'racecar' is a palindrome.")
+      ] },
+    { id: 343, slug: "integer-break", t: "Integer Break", tag: "Dynamic programming", cx: "O(n²) time · O(n) space",
+      gen: () => [
+        F([2, 3, 4, 5, 6, 7, 8, 9, 10], {}, "Break 10 into at least two positive integers to maximize their product."),
+        F([3, 3, 4], { 0: ["a", "3"], 1: ["a", "3"], 2: ["g", "4"] }, "The best split is 3 + 3 + 4."),
+        F([3, 3, 4, 36], { 0: ["h"], 1: ["h"], 2: ["h"], 3: ["h", "product"] }, "Product 3 × 3 × 4 = 36, the maximum.")
+      ] },
+    { id: 55, slug: "jump-game", t: "Jump Game", tag: "Greedy · reach tracking", cx: "O(n) time · O(1) space",
+      gen: () => [
+        F([2, 3, 1, 1, 4], {}, "Track the farthest index reachable from any position so far."),
+        F([2, 3, 1, 1, 4], { 0: ["a", "reach 2"], 1: ["g", "reach 4"] }, "Index 0 reaches 2; index 1 extends reach to the last index."),
+        F([2, 3, 1, 1, 4], { 4: ["h", "reachable"] }, "The farthest reach is 4, so the end is reachable.")
+      ] },
+    { id: 119, slug: "pascals-triangle-ii", t: "Pascal's Triangle II", tag: "Dynamic programming · in place", cx: "O(k²) time · O(k) space",
+      gen: () => [
+        F([1], {}, "Build row 3 in one array, updating from right to left."),
+        F([1, 2, 1], { 1: ["a", "1 + 1"] }, "Each inner value is the sum of the two values above it."),
+        F([1, 3, 3, 1], { 0: ["h"], 1: ["h"], 2: ["h"], 3: ["h"] }, "Row 3: [1, 3, 3, 1].")
+      ] },
+    { id: 118, slug: "pascals-triangle", t: "Pascal's Triangle", tag: "Dynamic programming", cx: "O(n²) time · O(n²) space",
+      gen: () => [
+        F(["1"], {}, "Start with the single value 1; each new row begins and ends with 1."),
+        F(["1", "1 1", "1 2 1"], { 1: ["a", "1 + 1"] }, "Inner values sum the two values above."),
+        F(["1", "1 1", "1 2 1", "1 3 3 1", "1 4 6 4 1"], { 0: ["h"], 1: ["h"], 2: ["h"], 3: ["h"], 4: ["h"] }, "Five rows of Pascal's triangle.")
+      ] },
+    { id: 70, slug: "climbing-stairs", t: "Climbing Stairs", tag: "Dynamic programming", cx: "O(n) time · O(1) space",
+      gen: () => [
+        F([1, 2], {}, "To reach step n, come from n−1 or n−2."),
+        F([1, 2, 3, 5, 8], { 2: ["a", "1 + 2"], 3: ["a", "2 + 3"] }, "Ways follow Fibonacci: 1, 2, 3, 5, 8."),
+        F([8], { 0: ["h", "ways"] }, "There are 8 ways to climb 5 steps.")
+      ] },
+    { id: 268, slug: "missing-number", t: "Missing Number", tag: "Math · sum", cx: "O(n) time · O(1) space",
+      gen: () => [
+        F([3, 0, 1], {}, "Values should be 0 through 3. Compare expected and actual sums."),
+        F([0, 1, 2, 3], { 0: ["a"], 1: ["a"], 2: ["a"], 3: ["g", "expected"] }, "Expected sum = 3 × 4 / 2 = 6; actual sum = 4."),
+        F([2], { 0: ["h", "missing"] }, "6 − 4 = 2, so the missing number is 2.")
+      ] },
+    { id: 875, slug: "koko-eating-bananas", t: "Koko Eating Bananas", tag: "Binary search · answer space", cx: "O(n log m) time · O(1) space",
+      gen: () => [
+        F([3, 6, 7, 11], {}, "Find the minimum eating speed that finishes four piles in 8 hours."),
+        F([3, 6, 7, 11], { 0: ["a", "speed 6"], 1: ["a"], 2: ["a"], 3: ["a"] }, "At speed 6, total hours = 1 + 1 + 2 + 2 = 6: fast enough."),
+        F([3, 6, 7, 11], { 0: ["g", "speed 4"], 1: ["g"], 2: ["g"], 3: ["g"] }, "Binary search lower: speed 4 takes 1 + 2 + 2 + 3 = 8 hours."),
+        F([4], { 0: ["h", "minimum speed"] }, "Minimum valid speed: 4 bananas per hour.")
+      ] },
+    { id: 153, slug: "find-minimum-in-rotated-sorted-array", t: "Find Minimum in Rotated Sorted Array", tag: "Binary search", cx: "O(log n) time · O(1) space",
+      gen: () => [
+        F([3, 4, 5, 1, 2], {}, "The pivot is where the rotated array becomes smaller."),
+        F([3, 4, 5, 1, 2], { 2: ["a", "mid"], 4: ["g", "right"] }, "5 is greater than the right end 2; the minimum is to the right."),
+        F([3, 4, 5, 1, 2], { 3: ["h", "minimum"] }, "The search converges on 1, the minimum.")
+      ] },
 ];
 function initProblems() {
     const grid = document.getElementById("lcgrid");
